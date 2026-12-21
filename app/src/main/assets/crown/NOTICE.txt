@@ -1,0 +1,7 @@
+tinylens/head-detector-small (Apache License 2.0), unmodified quantized ONNX
+https://huggingface.co/tinylens/head-detector-small/tree/c9ec90d7414daf7e2453577437ccd18dd392ae4d
+D-FINE starting weights (Peng et al., ustc-community, Apache License 2.0).
+Training annotations from Google Open Images V7, CC BY 4.0. Training images by their Flickr authors, CC BY 2.0. No training images are bundled.
+https://storage.googleapis.com/openimages/web/index.html
+Microsoft ONNX Runtime for Android v1.22.0, MIT
+https://github.com/microsoft/onnxruntime/tree/v1.22.0

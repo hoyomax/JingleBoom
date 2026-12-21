@@ -1,0 +1,70 @@
+{
+  "source": "T:\\HOYOMAX UE5\\1218\\圣诞\\Flight\\Rig\\GoblinFlight.blend",
+  "glb_path": "T:\\PICO\\圣诞\\app\\src\\main\\assets\\santa_hat.glb",
+  "glb_bytes": 8902664,
+  "glb_check": {
+    "meshes": 1,
+    "skins": 1,
+    "joint_names": [
+      "hat_root",
+      "brim_back",
+      "brim_front",
+      "brim_left",
+      "brim_right",
+      "crown_01",
+      "crown_02",
+      "crown_03",
+      "tail_01",
+      "tail_02",
+      "tail_03",
+      "pom_pom"
+    ],
+    "images": 3,
+    "materials": [
+      "M_SantaHat"
+    ]
+  },
+  "original_tris": 5122,
+  "final_tris": 2794,
+  "final_verts": 1399,
+  "mesh_quality": {
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "non_contiguous_edges": 0,
+    "flipped_tris": 0,
+    "sliver_tris_gt10": 0,
+    "max_aspect_ratio": 3.653
+  },
+  "bone_count": 12,
+  "max_influences_per_vertex": 4,
+  "max_weight_error": 0.0,
+  "textures_2k": {
+    "T_SantaHat_BaseColor_2k.png": [
+      2048,
+      2048
+    ],
+    "T_SantaHat_RM_2k.png": [
+      2048,
+      2048
+    ],
+    "T_SantaHat_Normal_2k.png": [
+      2048,
+      2048
+    ]
+  },
+  "blender_bbox_min_m": [
+    -0.1658,
+    -0.1075,
+    -0.023
+  ],
+  "blender_bbox_max_m": [
+    0.1081,
+    0.1752,
+    0.246
+  ],
+  "blender_size_m": [
+    0.2739,
+    0.2827,
+    0.269
+  ]
+}

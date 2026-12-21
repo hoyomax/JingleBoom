@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name" translatable="false">圣诞礼炮</string>
+    <string name="noel_preview_name" translatable="false">圣诞礼炮 C</string>
+    <string name="stage_title">圣诞礼炮 · MR 圣诞互动</string>
+    <string name="btn_recall_hats">召回全部帽子</string>
+    <string name="btn_throw_hat">戴帽飞行测试</string>
+    <string name="btn_recenter">重置空间锚点</string>
+</resources>

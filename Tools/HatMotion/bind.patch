@@ -1,0 +1,142 @@
+--- a/app/src/main/java/com/hoyomax/xmasspace/spatial/SantaHatRig.kt
++++ b/app/src/main/java/com/hoyomax/xmasspace/spatial/SantaHatRig.kt
+@@ -8,7 +8,6 @@
+ import com.pico.spatial.core.ecs.InteractableComponent
+ import com.pico.spatial.core.ecs.ModelComponent
+ import com.pico.spatial.core.ecs.ModelEntity
+-import com.pico.spatial.core.ecs.SkeletonPoseComponent
+ import com.pico.spatial.core.ecs.TransformComponent
+ import com.pico.spatial.core.ecs.resource.MeshResource
+ import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+@@ -74,12 +73,9 @@
+     private class StyleModel(
+         val styleId: Int,
+         val entity: Entity,
+-        val material: PhysicallyBasedMaterial?,
+-        val poseComponent: SkeletonPoseComponent?,
+-        val restTransforms: List<Transform>,
+-        val jointToCanonical: IntArray,
+-        val workingTransforms: MutableList<Transform>
++        val binding: HatSkeletonBinding
+     ) {
++        var material: PhysicallyBasedMaterial? = null
+         var appliedColorId: Int = -1
+     }
+ 
+@@ -204,35 +200,16 @@
+             colliderAttached = true
+         }
+ 
+-        val skinnedMesh = loaded.findSkinnedMeshEntity().firstOrNull()
+-        var mat: PhysicallyBasedMaterial? = null
+-        var pose: SkeletonPoseComponent? = null
+-        var rest: List<Transform> = emptyList()
+-        var map = IntArray(0)
+-        var working: MutableList<Transform> = ArrayList()
+-
+-        if (skinnedMesh != null) {
++        val binding = HatSkeletonBinding(hatIndex, styleId, loaded) { skinnedMesh ->
+             skinnedMesh.components.set(DrawOrderGroupComponent(drawGroup, 1))
+-            val modelComp = skinnedMesh.components[ModelComponent::class.java]
+-            if (modelComp != null && modelComp.materials.size > 0) {
+-                mat = modelComp.materials[0] as? PhysicallyBasedMaterial
+-            }
+-            val p = SkeletonPoseComponent()
+-            skinnedMesh.components.set(p)
+-            val count = p.getJointCount()
+-            val runtimeNames = if (count > 0) p.getJointNames() else emptyList()
+-            val initial = if (count > 0) p.getJointTransforms() else emptyList()
+-            if (count > 0 && runtimeNames.size == count && initial.size == count) {
+-                val nameToCanonical = SimFrame.BONE_NAMES.withIndex().associate { (i, n) -> n to i }
+-                pose = p
+-                rest = initial
+-                map = IntArray(count) { idx -> nameToCanonical[runtimeNames[idx]] ?: -1 }
+-                working = ArrayList(initial)
+-            }
+-        }
+-
+-        styleSlots[styleId] = StyleModel(styleId, loaded, mat, pose, rest, map, working)
+-        Log.i(TAG, "Hat[$hatIndex] style $styleId (${SimFrame.STYLE_NAMES_ZH[styleId]}) bound: ${rest.size} joints")
++            val component = skinnedMesh.components[ModelComponent::class.java]
++            styleSlots[styleId]?.let { slot ->
++                slot.material = component?.materials?.firstOrNull() as? PhysicallyBasedMaterial
++                slot.appliedColorId = -1
++            }
++        }
++        styleSlots[styleId] = StyleModel(styleId, loaded, binding)
++        Log.i(TAG, "Hat[$hatIndex] style $styleId loaded, waiting for active mesh")
+     }
+ 
+     fun requestStyleLoadIfNeeded(styleId: Int, loader: StageLoad) {
+@@ -402,7 +379,9 @@
+         // Activate custom 3D Golden Starlight Wish Halo VFX ONLY when wearing/showing the Star Beanie!
+         updateStarHaloVfx(output, renderStyle == SimFrame.STYLE_STAR_BEANIE)
+ 
++        hasPendingPose = false
+         val active = styleSlots.getOrNull(renderStyle) ?: return
++        val prepared = active.binding.prepare()
+ 
+         // Only swap cloth color textures on classic Santa Hat (style 0); preserve bespoke 2K calibrated PBR on Blessing Hats 1..8!
+         if (renderStyle == SimFrame.STYLE_SANTA) {
+@@ -417,18 +396,17 @@
+             }
+         }
+ 
+-        val pose = active.poseComponent ?: return
+-        val restList = active.restTransforms
++        val rig = prepared ?: return
++        val restList = rig.restTransforms
+         val count = restList.size
+-        if (count == 0 || active.workingTransforms.size != count) return
+ 
+         // Scalar-inlined 12-bone update with resting-bone fast path:
+         // bones with negligible physics delta reuse `rest` directly (cuts 40-70% of per-frame Transform allocations on calm/rigid hats!)
+         for (j in 0 until count) {
+             val rest = restList[j]
+-            val canon = active.jointToCanonical[j]
++            val canon = rig.jointToCanonical[j]
+             if (canon < 0) {
+-                active.workingTransforms[j] = rest
++                rig.workingTransforms[j] = rest
+                 continue
+             }
+             val bOff = SimFrame.boneBase(hatIndex, canon)
+@@ -440,7 +418,7 @@
+             val bz = output[bOff + 5]
+             val bw = output[bOff + 6]
+             if (dx * dx + dyB * dyB + dz * dz < 1e-10f && bx * bx + by * by + bz * bz < 1e-10f) {
+-                active.workingTransforms[j] = rest
++                rig.workingTransforms[j] = rest
+                 continue
+             }
+             val rp = rest.position
+@@ -452,22 +430,15 @@
+                 rq.w * bz + rq.x * by - rq.y * bx + rq.z * bw,
+                 rq.w * bw - rq.x * bx - rq.y * by - rq.z * bz
+             )
+-            active.workingTransforms[j] = Transform(pos, rot, rest.scale)
+-        }
+-        hasPendingPose = true
+-        if (!postUpdateBound) {
+-            pose.setJointTransforms(active.workingTransforms)
+-        }
+-    }
+-
+-    /** Re-apply latest physics skeleton pose right after AnimationSystem updates. */
++            rig.workingTransforms[j] = Transform(pos, rot, rest.scale)
++        }
++        hasPendingPose = postUpdateBound
++    }
++
++    /** Re-apply the latest physics pose after the SDK animation system has run. */
+     fun flushSkeletonPose() {
+         if (!hasPendingPose) return
+-        val active = styleSlots.getOrNull(activeStyleId) ?: return
+-        val pose = active.poseComponent ?: return
+-        if (active.workingTransforms.size == active.restTransforms.size && active.workingTransforms.isNotEmpty()) {
+-            pose.setJointTransforms(active.workingTransforms)
+-        }
++        styleSlots.getOrNull(activeStyleId)?.binding?.flush()
+     }
+ 
+     fun close() {

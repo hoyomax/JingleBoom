@@ -1,0 +1,14 @@
+{
+  "Pinch": {
+    "frames": 210,
+    "moving_cards": 0,
+    "emissive_sheets": 3,
+    "max_floor_deviation_mm": 0.00011920928955078125
+  },
+  "Noel": {
+    "frames": 600,
+    "moving_cards": 0,
+    "emissive_sheets": 3,
+    "max_floor_deviation_mm": 8.940696716308594e-05
+  }
+}

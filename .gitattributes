@@ -1,0 +1,33 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.so binary
+*.usdz binary
+*.glb binary
+*.ktx binary
+*.png binary
+*.ogg binary
+*.wav binary
+
+gradlew text eol=lf
+*.kt text eol=lf
+*.kts text eol=lf
+*.aar binary
+*.jar binary
+*.bin binary
+*.f32 binary
+*.onnx binary
+*.task binary
+*.npz binary
+*.jpg binary
+*.webp binary
+*.mp4 binary
+*.blend binary
+*.hdr binary
+*.ttf binary
+
+# Packaged resources are byte-exact inputs on Windows and Linux.
+app/src/main/assets/** -text
+app/src/main/res/** -text
+app/src/audible/res/** -text

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>做好事不留名 · 圣诞帽精修</title>
+<style>
+:root{color-scheme:dark;--m:#9ee5ca;--d:#102332;--g:#edbf77}*{box-sizing:border-box}
+body{background:#091821;color:#eff5f2;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0 auto;max-width:1520px;padding:22px clamp(12px,3vw,50px) 50px}
+header,nav,.row,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #273e4a;padding-bottom:18px}a,.lead{color:var(--m);text-decoration:none}
+header a{padding-left:14px}a:hover{text-decoration:underline}small,.stats{color:#9bb2c2;font:14px/1.5 ui-monospace,monospace}
+h1{font-size:clamp(22px,3.2vw,36px);margin:0}h2{margin:12px 0 3px;font-size:23px}
+main{margin-top:16px;display:grid;grid-template-columns:1fr minmax(330px,37%);gap:28px}
+section,aside{min-width:0}button{border:1px solid transparent;background:#193040;border-radius:10px;cursor:pointer;padding:8px 15px;font:inherit;color:#cde0ed}
+button[aria-pressed=true]{border-color:var(--m);color:var(--m);background:#1b403e}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--g)}
+figure{width:100%;max-width:min(77vh,840px);aspect-ratio:1;position:relative;background:#1b3445;margin:16px auto 12px;overflow:hidden;touch-action:pan-y;border-radius:14px}
+img{display:block;width:100%}
+figure img{position:absolute;inset:0;user-select:none;pointer-events:none}
+#left{clip-path:inset(0 50% 0 0)}figure i{position:absolute;inset:0 auto 0 50%;width:1px;background:var(--m);pointer-events:none}
+figure i:after{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:var(--m);color:#153b34;font-style:normal;font-weight:700;padding:5px 8px;content:"↔";border-radius:50%}
+label{display:flex;align-items:center;gap:14px;white-space:nowrap;max-width:min(77vh,840px);margin:auto}
+input{flex:1;accent-color:var(--m);min-width:0}#items{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#items button{min-width:0;overflow:hidden;padding:0 0 6px;font-size:clamp(12px,1vw,16px);border-radius:10px}
+#items img{margin:0 0 6px;aspect-ratio:1;object-fit:cover}
+.actions a{color:var(--m);display:block;border:1px solid #25494a;padding:5px 11px;border-radius:7px;margin-bottom:4px}
+p{margin:6px 0 12px;color:#cfdee5}#index{color:var(--g)}footer{margin-top:22px;border-top:1px solid #273e4a;padding:14px 0;color:#9bb2c2;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:1fr}#items{grid-template-columns:repeat(4,1fr)}.row{display:block}nav{gap:6px}button{padding:6px 10px}header a{padding:0 12px 0 0}body{padding-top:12px}}
+</style>
+<header><div><small class="lead">做好事不留名　 /　 美术 V7</small><h1>圣诞帽精修对比</h1></div>
+<div><a href="Overview.png">全套总览</a><a href="Details.png">细节对比</a><a href="../knit_v6/11_sock/index.html">11 号袜帽 V6</a></div></header>
+<main><section>
+<div class="row"><nav id="modes"><button data-view="hero">整帽</button><button data-view="face">近景</button><button data-view="detail">局部</button><button data-view="rear">背面</button></nav><small id="index"></small></div>
+<figure><img id="right" draggable="false" alt="精修后"><img id="left" draggable="false" alt="精修前"><i></i></figure>
+<label>精修前<input type="range" min="0" max="100" value="50" aria-label="精修前画面比例">精修后</label>
+</section><aside>
+<div id="items"></div>
+<h2 id="name"></h2><div class="stats" id="metrics"></div>
+<p id="notes"></p><div class="actions"><a id="full">查看大图</a><a id="pair">前后对照图</a><a id="glb">GLB</a><a id="blend">Blender 工程</a></div>
+<small>拖动画面或滑杆比较同机位渲染。滑到最左侧查看完整新版。背面只展示新版。11 号为已确认的 V6 参考。</small>
+</aside></main>
+<footer>Blender 离线渲染 · 坐标和骨架沿用原工程。PICO 运行效果、动态碰撞与性能仍需在应用端确认。</footer>
+<script>
+const hats=__DATA__;
+const el=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
+const range=el('input'),figure=el('figure');
+let selected=0,mode='hero';
+function mask(){
+  let x=mode==='rear'?0:Number(range.value);
+  el('#left').style.clipPath='inset(0 '+(100-x)+'% 0 0)';
+  el('figure i').style.left=x+'%';
+  el('figure i').hidden=mode==='rear'||x===0||x===100;
+  el('label').hidden=mode==='rear';
+}
+function show(){
+  const m=hats[selected],base=m.folder+'/';
+  el('#right').src=base+mode+'.png';el('#left').src=mode==='rear'?base+'rear.png':base+'before/'+mode+'.png';
+  el('#name').textContent=m.id+'　'+m.label;
+  el('#index').textContent=m.id+' / 12';
+  el('#notes').textContent=m.note;
+  el('#metrics').textContent=m.tris.toLocaleString()+' 三角面　 '+m.mb+' MiB　 12 骨';
+  el('#full').href=el('#right').src;el('#pair').href=base+'compare.png';
+  el('#glb').href=base+m.folder+'.glb';el('#blend').href=base+m.folder+'.blend';
+  all('#items button').forEach((b,k)=>b.setAttribute('aria-pressed',k===selected));
+  all('#modes button').forEach(b=>b.setAttribute('aria-pressed',mode===b.dataset.view));
+  mask();
+}
+hats.forEach((m,k)=>{
+ let btn=document.createElement('button');
+ btn.innerHTML='<img src="'+m.folder+'/thumb.png" alt="">'+m.id+' '+m.label;
+ btn.onclick=()=>{selected=k;show();if(window.innerWidth<=900)el('main').scrollIntoView({block:'start'});};
+ el('#items').appendChild(btn);
+});
+all('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.view;show()});
+function setX(e){let r=figure.getBoundingClientRect();range.value=100*(e.clientX-r.left)/r.width;mask()}
+figure.onpointerdown=e=>{figure.setPointerCapture(e.pointerId);setX(e)};
+figure.onpointermove=e=>{if(figure.hasPointerCapture(e.pointerId))setX(e)};
+range.oninput=mask;
+const requested=hats.findIndex(h=>h.id===location.hash.slice(1,3));if(requested>=0)selected=requested;
+show();
+</script></html>

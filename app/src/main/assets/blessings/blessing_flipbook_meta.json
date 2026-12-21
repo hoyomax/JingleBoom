@@ -1,0 +1,65 @@
+{
+  "cols": 8,
+  "rows": 8,
+  "frames": 64,
+  "cellW": 512,
+  "cellH": 256,
+  "duration": 4.0,
+  "particlesPerBlessing": 32160,
+  "styles": [
+    {
+      "id": 0,
+      "phrase": "圣诞快乐",
+      "theme": "snow",
+      "atlas": "blessing_flipbook_00.png"
+    },
+    {
+      "id": 1,
+      "phrase": "福星高照",
+      "theme": "auspice",
+      "atlas": "blessing_flipbook_01.png"
+    },
+    {
+      "id": 2,
+      "phrase": "奇遇不断",
+      "theme": "firefly",
+      "atlas": "blessing_flipbook_02.png"
+    },
+    {
+      "id": 3,
+      "phrase": "虎虎生威",
+      "theme": "fire",
+      "atlas": "blessing_flipbook_03.png"
+    },
+    {
+      "id": 4,
+      "phrase": "马到成功",
+      "theme": "gallop",
+      "atlas": "blessing_flipbook_04.png"
+    },
+    {
+      "id": 5,
+      "phrase": "锦鲤附体",
+      "theme": "koi",
+      "atlas": "blessing_flipbook_05.png"
+    },
+    {
+      "id": 6,
+      "phrase": "心想事成",
+      "theme": "star",
+      "atlas": "blessing_flipbook_06.png"
+    },
+    {
+      "id": 7,
+      "phrase": "事事如意",
+      "theme": "harvest",
+      "atlas": "blessing_flipbook_07.png"
+    },
+    {
+      "id": 8,
+      "phrase": "财源广进",
+      "theme": "gold",
+      "atlas": "blessing_flipbook_08.png"
+    }
+  ]
+}

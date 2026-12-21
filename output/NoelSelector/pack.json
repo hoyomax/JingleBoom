@@ -1,0 +1,126 @@
+{
+  "removed_skirts": 4,
+  "source": "d7724c1fa1c94904fdecc3ab29c77a0fb7f0cb3ad7a7f3ec3347c91642f033fc",
+  "packed": "48300b3dbfef785cf418d0d1c6a9ce6532c5e016793f7b15ba361a974fe11e75",
+  "before": {
+    "nodes": 468,
+    "meshes": 285,
+    "primitives": 495,
+    "triangles": 19747
+  },
+  "rig": {
+    "nodes": 338,
+    "meshes": 296,
+    "primitives": 451,
+    "triangles": 89387
+  },
+  "grip": {
+    "sha256": "52bdd2ec3f2e2b1687b83d42a73e389114fabc3afe2aaa3e4d7195a2252c7496",
+    "gripCenter": [
+      0.06,
+      -0.055,
+      0.158
+    ],
+    "nodes": 5,
+    "meshes": 5,
+    "primitives": 5,
+    "triangles": 2992
+  },
+  "B": {
+    "model": "7b50e10e21b2e16657eecec1a156fc02aebe02cfe3bc80a1d1166056ba64ef16",
+    "tracks": 41,
+    "atlases": {
+      "Core": {
+        "sha256": "5a93dbd907e92a6c576c54f1f36484567e8d41a5a24605b3bc87692c1f19e79d",
+        "cells": 60,
+        "wrap_ratio": 1.183
+      },
+      "Veil": {
+        "sha256": "15e6ab734aa69abec7fcc191275e9e23698cea138a46e9000aafa9128afe7aac",
+        "cells": 60,
+        "wrap_ratio": 1.018
+      },
+      "Mist": {
+        "sha256": "89b459264f5872cc20f31925028096c7fef0575abd54cda0a9dc0dca0d30c0a3",
+        "cells": 60,
+        "wrap_ratio": 0.835
+      }
+    }
+  },
+  "ground": {
+    "sha256": "2011d7671d2642436728d03960c7655ad9432f31ea64121af9d3a57e8d8e6338",
+    "min_alpha": 99,
+    "max_alpha": 206,
+    "correlation": 0.9874,
+    "scale": 1.62,
+    "phases": [
+      0,
+      13,
+      33,
+      46
+    ]
+  },
+  "jet_bin": "cf674992a821a802103c95be3356cd684eaa44c879c015b49d94592126032bd3",
+  "runtime": {
+    "triangles": 74949,
+    "primitives": 439,
+    "ledDraws": 1
+  },
+  "knitted": {
+    "crank": 1,
+    "nozzles": 4
+  },
+  "ornaments": {
+    "bows": 36,
+    "bells": 18,
+    "holly": 36,
+    "leaves": 108,
+    "cords": 36,
+    "links": 72
+  },
+  "keys": {
+    "strips": 18,
+    "ledColors": {
+      "Snowman": "91E7FF",
+      "Pine": "22EF89",
+      "Reindeer": "FFAD38",
+      "Clock": "25D5EA",
+      "Beret": "F3385D",
+      "Gingerbread": "FF792D",
+      "Peppermint": "FF3147",
+      "Ice": "589DFF",
+      "Surprise": "FF3353",
+      "Apple": "FF4022",
+      "Bauble": "E61537",
+      "Stocking": "C91A28",
+      "Chimney": "D54E31",
+      "Snowball": "D9EBFF",
+      "Pig": "FFDB3A",
+      "Coal": "AC364D",
+      "Cookie": "FF9057",
+      "Roast": "FF6519"
+    },
+    "dust": {
+      "seam": 32,
+      "bore": 56
+    },
+    "ledsPerKey": 36,
+    "gelTriangles": 948,
+    "badges": 18,
+    "gelAlpha": 0.432,
+    "maps": {
+      "Noel_Badges": "4a30b0513ab0f854df30b562e24f9b487511b1006a5af68d04a21750ac1f2da8",
+      "Noel_Badges_Normal": "36856d390cf0598af2c4f5fcfc7c30165a38d8d56ffa43ec48019e3eaf0c92f9"
+    }
+  },
+  "capKnit": {
+    "caps": 4,
+    "triangles": 104,
+    "addedTriangles": 0,
+    "maps": [
+      512,
+      512
+    ],
+    "baseRig": "2e5b0761dd3a01072feca6de0a59c4e3afc4e2ace383752fafb8fa32402d4c4c"
+  }
+}

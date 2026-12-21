@@ -1,0 +1,59 @@
+# Gradle & Android build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+app/build-local/
+Builds/*.apk
+Builds/*SHA256*.txt
+QA/installed-*.so
+
+# Local machine SDK configuration
+local.properties
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE / Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+output.json
+
+# Signing keys
+*.jks
+*.keystore
+
+# Profiling
+*.hprof
+
+# Local release workspaces, test captures and compiled host binaries
+/Builds/
+/.vibelab/
+/assets/
+.pico-env.json
+.env
+.env.*
+*.apk
+*.aab
+*.apks
+*.p12
+*.pem
+*.key
+*.exe
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+__pycache__/
+*.py[cod]
+/QA/StreetHatTest/*.mp4
+/QA/StreetHatTest/*metrics.json
+/output/媒体_SHA256.txt
+/output/素材索引.html
+/output/NoelSelector/release.json

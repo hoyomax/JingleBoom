@@ -1,0 +1,20 @@
+{
+  "Noel_Animated": {
+    "triangles": 19747,
+    "clips": 1,
+    "fixed_outlet": true,
+    "animated_layers": 19
+  },
+  "Noel_Rig": {
+    "triangles": 19747,
+    "clips": 0,
+    "fixed_outlet": true,
+    "animated_layers": 0
+  },
+  "Noel_Actions": {
+    "triangles": 19747,
+    "clips": 12,
+    "fixed_outlet": true,
+    "animated_layers": 19
+  }
+}

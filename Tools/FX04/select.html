@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name=viewport content="width=device-width,initial-scale=1">
+<title>圣诞帽特效选图 · XmasSpace</title>
+<style>
+*{box-sizing:border-box}body{color:#f1f4fc;background:#080e17;margin:0;font:15px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;--gold:#fed28b;--line:#273443}main{margin:auto;width:min(96%,calc((100vh - 237px) * 1.78),1580px);min-width:min(96%,850px)}header,footer,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:15px 0}h1{font-size:21px;margin:0;letter-spacing:1px}em{font:700 12px/1.2 monospace;color:var(--gold);letter-spacing:.13em}small,#help{color:#a8b5c9}.push{margin-left:auto}button,a{border:1px solid var(--line);background:#111c29;border-radius:9px;padding:8px 13px;text-decoration:none;color:inherit;cursor:pointer;font:inherit}button:focus-visible,button:hover,a:hover{border-color:var(--gold);color:var(--gold)}button:disabled{opacity:.45}nav{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}nav button{padding:5px;font-size:13px;color:#afc3db}nav button span{color:#91f6d5}nav button[aria-current=true],#copy{background:var(--gold);color:#091119;border-color:transparent;font-weight:bold}nav button[aria-current=true] span{color:#07695e}.row{margin:11px 0}h2{font-size:20px;margin:0}#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}article{position:relative}article button{display:block}article .pic{position:relative;width:100%;border:2px solid var(--line);border-radius:12px;overflow:hidden;padding:0;background:#03080f}img{width:100%;display:block;aspect-ratio:1141/640;object-fit:contain}.pic[aria-pressed=true]{border-color:#ffcb74}.pic strong,.zoom{position:absolute;top:11px;background:#0b1321db;border:1px solid #ffffff46;border-radius:7px;padding:4px 11px;font-size:14px;color:white}.pic strong{left:12px}.zoom{right:12px}.pic[aria-pressed=true] strong{background:var(--gold);color:#07111e}footer{padding:14px 0}input{flex:1;min-width:140px;font:15px monospace;color:var(--gold);background:transparent;border:0}dialog{width:min(96vw,152vh);background:#0c1621;border:1px solid #425670;color:white;border-radius:14px;padding:10px}dialog::backdrop{background:#010710e8}dialog footer{padding:9px 0 0}#choose{color:var(--gold)}@media(max-width:820px){nav{grid-template-columns:repeat(6,1fr)}#help{font-size:12px}#grid{grid-template-columns:1fr}button,a{padding:6px 9px}em{display:none}header{padding:10px 0}footer{gap:5px}}
+</style>
+<main>
+<header><em>XMAS SPACE　/　04</em><h1>圣诞帽特效选图</h1><small class=push>Midjourney V9　·　<span id=count></span></small></header>
+<nav id=nav></nav>
+<div class=row><h2 id=heading></h2><small id=title></small><span class=push id=help>点击图片选择，按 A–D 选图，← → 换帽</span></div>
+<section id=grid></section>
+<footer><button id=prev>← 上一顶</button><button id=next>下一顶 →</button>
+<input readonly id=picks placeholder="选好后复制编号，发回聊天" aria-label="已选编号">
+<button id=copy>复制编号</button></footer>
+</main>
+<dialog id=big><img id=detail><footer><strong id=caption></strong><button id=l>←</button><button id=r>→</button><a class=push id=link target=_blank rel=noopener>Midjourney 原图 ↗</a><button id=choose>选这张</button><button id=back>关闭</button></footer></dialog>
+<script>
+const data=/*RECORDS*/;
+const $=id=>document.getElementById(id), key='xmasspace04-v9-sets-1';
+let i=0,j=0,selected=Array(12).fill(null);
+try{const s=JSON.parse(localStorage.getItem(key));if(Array.isArray(s)&&s.length===12&&s.every(x=>x===null||[0,1,2,3].includes(x)))selected=s}catch{}
+const go=n=>{i=(n+12)%12;render()};
+function pick(n){selected[i]=n;try{localStorage.setItem(key,JSON.stringify(selected))}catch{}render()}
+function zoom(n){j=(n+4)%4;const p=data[i].pics[j];$('caption').textContent=p.id+'　'+data[i].name;$('detail').src=p.src;$('link').href=p.url;$('choose').textContent=selected[i]===j?'已选 ✓':'选这张';if(!$('big').open)$('big').showModal()}
+function render(){
+const row=data[i];$('heading').textContent=String(i+1).padStart(2,'0')+'　'+row.name;$('title').textContent=row.title;
+$('nav').innerHTML=data.map((x,k)=>'<button aria-current="'+(k===i)+'" onclick="go('+k+')">'+String(k+1).padStart(2,'0')+' <span>'+(selected[k]===null?'·':'ABCD'[selected[k]])+'</span></button>').join('');
+$('grid').innerHTML=row.pics.map((p,k)=>'<article><button class=pic aria-pressed="'+(selected[i]===k)+'" onclick="pick('+k+')"><img alt="'+row.name+' '+p.id+'"><strong>'+p.id+(selected[i]===k?' ✓':'')+'</strong></button><button class=zoom onclick="zoom('+k+')" aria-label="放大 '+p.id+'">放大</button></article>').join('');
+document.querySelectorAll('#grid img').forEach((e,k)=>e.src=row.pics[k].src);
+const ids=selected.map((s,k)=>s===null?'':data[k].pics[s].id).filter(Boolean);
+$('picks').value=ids.join(' ');$('count').textContent='已选 '+ids.length+' / 12';$('copy').disabled=!ids.length;$('copy').textContent='复制编号'}
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('back').onclick=()=>$('big').close();$('choose').onclick=()=>{pick(j);$('big').close()};
+$('l').onclick=()=>zoom(j-1);$('r').onclick=()=>zoom(j+1);
+$('copy').onclick=async()=>{const field=$('picks');field.select();try{await navigator.clipboard.writeText(field.value);$('copy').textContent='已复制'}catch{$('copy').textContent=document.execCommand('copy')?'已复制':'按 Ctrl+C'}};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;let d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d){e.preventDefault();$('big').open?zoom(j+d):go(i+d)}
+else if(/^[a-d]$/i.test(e.key)){pick('ABCD'.indexOf(e.key.toUpperCase()));if($('big').open)$('big').close()}})
+render()
+</script></html>

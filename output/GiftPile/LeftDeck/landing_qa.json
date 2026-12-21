@@ -1,0 +1,28 @@
+{
+  "samples": 1433,
+  "body_min_mm": 0.889,
+  "trim_min_mm": 25.087,
+  "impacts": [
+    {
+      "frame": 65.4,
+      "part": "SM_Bellmouth",
+      "impulse": 8.2025
+    },
+    {
+      "frame": 75.8,
+      "part": "SM_Breech_cap",
+      "impulse": 0.1217
+    },
+    {
+      "frame": 88.4,
+      "part": "SM_Breech_cap",
+      "impulse": 0.5383
+    },
+    {
+      "frame": 94.1,
+      "part": "SM_Bellmouth",
+      "impulse": 0.1509
+    }
+  ],
+  "vertices": 13199
+}

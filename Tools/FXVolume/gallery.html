@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>圣诞飞帽 · 十二款特效选片</title>
+<style>
+:root{color-scheme:dark;--line:#233146;--j:#ffd38c;--dim:#a1b3c6;--bg:#07101b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% -30%,#1b344e,transparent 56%),var(--bg);color:#f5f4ef;font:15px/1.5 "Microsoft Yahei UI",sans-serif}main{max-width:1560px;width:94%;margin:auto;padding:28px 0 50px}
+header,.line,.controls,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:22px}h1,h2,p{margin:0}h1{font-size:clamp(19px,2.1vw,33px);font-weight:600;letter-spacing:1px}
+.k{font-size:11px;letter-spacing:3px;color:var(--j);font-weight:700}
+a,button{font:inherit;color:#e3e9f1;background:#132135;text-decoration:none;border-radius:9px;border:1px solid #2c3f57;padding:7px 13px;cursor:pointer;transition:background .13s}button:hover,a:hover{background:#223852}button:focus-visible,a:focus-visible{outline:2px solid var(--j)}
+button.active,.hot{color:#301506;background:var(--j);border-color:var(--j)}.hot:hover{background:#ffe2b5}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,.48fr);background:#0e1a2a;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+video{display:block;width:100%;aspect-ratio:16/9;background:#020508}
+aside{padding:clamp(13px,2vw,33px);display:flex;flex-flow:column;gap:18px;justify-content:center}
+h2{font-size:27px;line-height:1.4}#tag{color:var(--j);font-size:14px;letter-spacing:2px}#annot{color:#c8d2df}#tip{font-size:13px;color:var(--dim)}.links a{background:transparent;border:0;padding:0;font-size:13px;color:#a4d2ff}#like{padding:12px 5px}
+.line{justify-content:space-between;margin:22px 0 14px}.line span{color:var(--dim);font-size:13px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}.card{display:block;position:relative;border-radius:14px;overflow:hidden;text-align:left;padding:0;background:#0f1c2c;border:2px solid var(--line)}
+.card img{display:block;width:100%;aspect-ratio:16/9}.card span{padding:11px 12px;display:flex;gap:12px;align-items:center}.card b{color:var(--j);font-size:15px}.card i{margin-left:auto;color:var(--dim);font-size:13px;font-style:normal}
+.card.on{border-color:var(--j)}.card.picked:after{content:'★';position:absolute;top:6px;right:11px;font-size:23px;color:var(--j);text-shadow:0 1px 5px #051321}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}#list{color:var(--j);flex:1}#copy{font-size:13px}button[hidden]{display:none}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(3,1fr)}aside{gap:12px}.stage{grid-template-columns:1fr}.controls{gap:7px}.card span{gap:6px;padding:10px}}
+@media(max-width:710px){main{width:96%;padding-top:12px}.grid{grid-template-columns:repeat(2,1fr);gap:6px}.card span{font-size:13px;flex-wrap:wrap}.card i{display:none}nav a,nav button{font-size:13px;padding:7px}.line span{display:none}}
+</style></head><body>
+<main><header><div><div class="k">XMAS SPACE　 /　 FX 04</div><h1>圣诞飞帽 · 十二款特效</h1></div>
+<nav><button class="hot" data-kind="overview">四格速览</button><button data-kind="preview">连播正片</button><button data-kind="orbit">连播绕拍</button><a href="index.jpg" target="_blank">编号图</a></nav></header>
+<section class="stage"><video id="film" controls playsinline preload="metadata" poster="frames/01.jpg"></video>
+<aside><div><div id="tag"></div><h2 id="name"></h2><p id="annot"></p></div>
+<div class="controls"><button id="front">正片</button><button id="side">定格绕拍</button><button id="snow" hidden>底座近景</button></div><p id="tip"></p>
+<div class="controls links"><a id="direct" target="_blank">单独打开影片</a><a id="burst" target="_blank">爆发原帧</a><a id="wish" target="_blank">祝福原帧</a></div>
+<button id="like"></button></aside></section>
+<div class="line"><strong>选择一顶查看</strong><span>← → 切换帽子　·　每顶 8.2 秒　·　60 帧 / 秒</span></div><div class="grid" id="cards"></div>
+<footer><strong>入选编号</strong><span id="list"></span><button id="copy">复制清单</button><a href="02-joint.jpg" target="_blank">雪人六视图</a></footer>
+</main><script>
+const items=/* DATA */;
+const $=id=>document.getElementById(id), film=$('film'), cards=[], saved='xmas-04-volume';
+let selected=new Set(),index=0,kind='main';
+try{selected=new Set(JSON.parse(localStorage.getItem(saved)||'[]'))}catch(e){}
+function redraw(){
+  cards.forEach((c,i)=>{c.classList.toggle('picked',selected.has(i));c.classList.toggle('on',i===index)});
+  $('like').textContent=selected.has(index)?'★ 已选 '+items[index].number+'，点击取消':'☆ 加入清单　'+items[index].number;
+  $('like').classList.toggle('active',selected.has(index));
+  $('list').textContent=selected.size?[...selected].sort((a,b)=>a-b).map(i=>items[i].number+items[i].choice+' '+items[i].name).join('、'):'尚未选择';
+}
+function details(){
+ const item=items[index],n=item.number;
+ $('tag').textContent=n+item.choice+'　/　'+item.name;
+ $('name').textContent=item.style;
+ $('annot').textContent='祝福「'+item.line+'」';
+ $('burst').href='frames/'+n+'-burst.png';$('wish').href='frames/'+n+'-wish.png';
+ $('front').classList.toggle('active',kind==='main');$('side').classList.toggle('active',kind==='side');
+ $('snow').hidden=index!==1;$('snow').classList.toggle('active',kind==='snow');
+ $('tip').textContent=({main:'蓄势、飞行、落帽、祝福。',side:'定格飞行、爆发和立体字，分别移动镜头查看前后关系。',snow:'贴着帽口转一整圈，检查积雪和帽身接合处。',overview:'每组四顶，按左上、右上、左下、右下排列。三组依次为 01–04、05–08、09–12。',preview:'按 01 至 12 的顺序播放正片。',orbit:'按 01 至 12 的顺序查看三次定格绕拍。'})[kind];
+ redraw()
+}
+function show(i,mode='main',play=true){
+ index=(i+12)%12;kind=mode;
+ const n=items[index].number;
+ film.poster='frames/'+n+'.jpg';
+ const path=({main:n,side:'orbit/'+n,snow:'02-close'})[mode]||mode;
+ film.src=path+'.mp4';$('direct').href=film.src;
+ if(mode==='side'||mode==='snow')film.loop=true;else film.loop=false;
+ details();if(play)film.play().catch(()=>{});
+}
+items.forEach((item,i)=>{
+ const c=document.createElement('button');c.className='card';
+ c.innerHTML='<img alt="" src="frames/'+item.number+'.jpg"><span><b>'+item.number+item.choice+'</b>'+item.name+'<i>'+item.style+'</i></span>';
+ c.onclick=()=>{show(i,kind==='side'?'side':'main');if(film.getBoundingClientRect().top<0)film.scrollIntoView({behavior:'smooth',block:'start'})};
+ cards.push(c);$('cards').appendChild(c);
+});
+$('like').onclick=()=>{if(selected.has(index))selected.delete(index);else selected.add(index);try{localStorage.setItem(saved,JSON.stringify([...selected]))}catch(e){}redraw()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('list').textContent);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制清单',1500)}catch(e){const r=document.createRange();r.selectNodeContents($('list'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);$('copy').textContent='按 Ctrl + C 复制'}};
+$('front').onclick=()=>show(index);$('side').onclick=()=>show(index,'side');$('snow').onclick=()=>show(1,'snow');
+document.querySelectorAll('button[data-kind]').forEach(b=>b.onclick=()=>show(0,b.dataset.kind));
+film.ontimeupdate=()=>{if(kind==='orbit'||kind==='preview'){let i=Math.min(11,Math.floor(film.currentTime/(kind==='orbit'?5.4:8.2)));if(i!==index){index=i;details()}}else if(kind==='overview'){$('tag').textContent='四格速览';$('name').textContent=['01 — 04','05 — 08','09 — 12'][Math.min(2,Math.floor(film.currentTime/8.2))];$('annot').textContent='点击下方卡片单独查看';$('like').hidden=true;$('burst').hidden=$('wish').hidden=true}};
+film.onloadedmetadata=()=>{$('like').hidden=kind==='overview';$('burst').hidden=$('wish').hidden=kind==='overview'};
+document.addEventListener('keydown',e=>{if(e.target===film)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1),kind==='side'?'side':'main')}});
+show(0,'main',false);
+</script></body></html>

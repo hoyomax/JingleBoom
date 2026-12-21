@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOEL · 音效生成与切割</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1720;color:#f6f0e4;font:16px/1.55 "Microsoft YaHei UI",sans-serif}main{max-width:1080px;margin:0 auto;padding:40px 24px 88px}h1{font-size:clamp(28px,4vw,45px);line-height:1.24;margin:12px 0}h2{font-size:23px;margin-top:36px}p{margin:8px 0 18px;color:#b8c9d2}a,small,.hot{color:#ffd090}nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 14px}button,select,.pick{font:inherit;color:inherit;background:#1b3543;border:1px solid #325262;border-radius:7px;padding:9px 14px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:enabled:hover,.pick:hover{border-color:#ffc779}button[aria-pressed=true],.action{background:#ffcf84;border-color:#ffcf84;color:#112535}textarea{width:100%;height:256px;resize:vertical;background:#11232f;border:1px solid #325262;border-radius:8px;color:#e5eee7;font:15px/1.6 Consolas,"Microsoft YaHei UI",monospace;padding:16px}input[type=number]{background:#09141c;border:1px solid #3d5966;color:#e8f6f7;border-radius:5px;font:16px monospace;width:88px;padding:6px 2px 6px 6px}
+code{font:14px monospace;color:#91b3c8}canvas{display:block;width:100%;background:#0c1720;height:74px;margin:8px 0}article{display:grid;align-items:center;grid-template-columns:36px minmax(180px,1fr) auto auto;gap:8px;border-top:1px solid #294150;padding:13px 0}article button{font-size:14px;margin-left:5px;padding:7px 10px}article.invalid{background:#471f25}article.active{background:#124443}#note{color:#ffcf84;margin:10px 0 14px}#count{float:right;color:#a9c4ce;font-size:14px}.bar{padding:6px 0}details{color:#9bbaca;font-size:14px;grid-column:2/-1}.pick input{width:0;height:0;opacity:0}summary{cursor:pointer}a{text-underline-offset:4px}.loop{font-size:12px;color:#89dcbe}
+@media(max-width:735px){main{padding:24px 13px}article{grid-template-columns:28px 1fr}article>div:nth-child(n+3){grid-column:2}article button{margin:0 6px 0 0}#count{display:block;float:none}}
+</style>
+<main><small>NOEL　/　SOUND LIBRARY　　 21 SFX</small>
+<h1>圣诞轮盘与礼物枪</h1>
+<p>建议分两次生成，轮盘 26 秒，礼物枪 24 秒。也可直接使用合并版。每段开头留 0.5 秒，音效之间至少留 1 秒静音。每次只复制一种语言。</p>
+<nav id="groups"><button data-key="A">A　轮盘 · 26 s</button><button data-key="B">B　礼物枪 · 24 s</button><button data-key="AB">合并 · 50 s</button></nav>
+<h2>01　复制生成提示词 <span id="count"></span></h2>
+<textarea id="prompt" readonly spellcheck="false" aria-label="生成提示词"></textarea>
+<nav><select id="lang" aria-label="提示词语言"><option value="zh">中文</option><option value="en">English</option></select><button class="action" id="copy">复制整段</button><button id="labels">保存 Audacity 标签</button></nav>
+<p>两款循环音取自稳定声段。余音须收在各自的时间窗内。下方可逐条复制关键词。<a href="音效切割表.csv">切割表</a>　<a href="原音定时参考_50s.wav">原音定时参考</a></p>
+<h2>02　试听与切割</h2>
+<p>先选上方对应分组，再导入生成结果。推荐 48 kHz WAV。文件仅在本机浏览器处理，不会上传或改动工程。AI 可能偏离时间码，请试听并按实际波形调整。切点单位为秒。</p>
+<nav><label class="pick">选择音频<input id="file" type="file" accept="audio/*"></label><button id="playAll" disabled>播放整段</button><button id="stop" disabled>停止</button><button id="reset">重置切点</button><button id="save" class="action" disabled>导出 WAV 压缩包</button></nav>
+<div role="status" id="note"></div><canvas width="1800" height="120" id="wave"></canvas>
+<div id="list"></div><p>导出格式为 48 kHz、16 位、双声道 PCM。单声道输入复制到双声道。切割保留窗口内的全部数据，不会自动加混响、淡化或归一化。循环段建议在游戏中再检查接缝。</p></main>
+<script>
+const cues=__ROWS__, prompts=__PROMPTS__
+const $=s=>document.getElementById(s)
+const lengthOf={A:26,B:24,AB:50}, rate=48000
+let group='A', spans=[], file=null, context=null, sound=null, request=0
+function putString(v,p,s){ for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i)) }
+function encode(buffer,a,b){
+ const first=Math.round(a*rate), n=Math.round(b*rate)-first
+ if(first<0||n<1||first+n>buffer.length)throw Error('切点超出音频长度')
+ const arr=new Uint8Array(44+4*n), v=new DataView(arr.buffer)
+ putString(v,0,'RIFF');v.setUint32(4,36+n*4,true);putString(v,8,'WAVEfmt ');v.setUint32(16,16,true)
+ v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,rate,true);v.setUint32(28,4*rate,true)
+ v.setUint16(32,4,true);v.setUint16(34,16,true);putString(v,36,'data');v.setUint32(40,n*4,true)
+ for(let c=0;c<2;c++){
+  const d=buffer.getChannelData(Math.min(c,buffer.numberOfChannels-1))
+  for(let i=0;i<n;i++)v.setInt16(44+i*4+c*2,Math.max(-32768,Math.min(32767,Math.round(32768*d[first+i]))),true)
+ }
+ return arr
+}
+const lut=Array.from({length:256},(_,i)=>{let x=i;for(let j=0;j<8;j++)x=x&1?0xedb88320^(x>>>1):x>>>1;return x>>>0})
+function crc(data){let c=-1;for(const b of data)c=(c>>>8)^lut[(c^b)&255];return (c^-1)>>>0}
+function zip(items){
+ let ofs=0,total=0;const output=[],index=[]
+ for(const [name,data] of items){
+  const sum=crc(data)
+  for(const central of [false,true]){
+   const k=central?46:30, arr=new Uint8Array(k+name.length), v=new DataView(arr.buffer)
+   const h=central?2:0
+   v.setUint32(0,central?0x02014b50:0x04034b50,true);v.setUint16(4,20,true)
+   v.setUint16(4+h,20,true);v.setUint16(12+h,33,true);v.setUint32(14+h,sum,true)
+   v.setUint32(18+h,data.length,true);v.setUint32(22+h,data.length,true);v.setUint16(26+h,name.length,true)
+   putString(v,k,name)
+   if(central){v.setUint32(42,ofs,true);index.push(arr);total+=arr.length}
+   else output.push(arr,data)
+  }
+  ofs+=30+name.length+data.length
+ }
+ const end=new Uint8Array(22),v=new DataView(end.buffer)
+ v.setUint32(0,0x06054b50,true);v.setUint16(8,items.length,true);v.setUint16(10,items.length,true)
+ v.setUint32(12,total,true);v.setUint32(16,ofs,true)
+ return new Blob([...output,...index,end],{type:'application/zip'})
+}
+function download(name,blob){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function stop(){
+ if(sound){sound.onended=null;sound.stop();sound=null}
+ document.querySelectorAll('article.active').forEach(e=>e.classList.remove('active'))
+}
+function play(a,b,el){
+ stop();context.resume();sound=context.createBufferSource();sound.buffer=file;sound.connect(context.destination)
+ if(el)el.classList.add('active')
+ sound.onended=()=>{if(el)el.classList.remove('active');sound=null}
+ sound.start(0,a,b-a)
+}
+function draw(){
+ const c=$('wave'),g=c.getContext('2d'),d=file?file.duration:lengthOf[group]
+ g.clearRect(0,0,c.width,c.height)
+ for(const [i,s] of spans.entries()){g.fillStyle=i%2?'#265253':'#254359';g.fillRect(s.a/d*c.width,0,(s.b-s.a)/d*c.width,120)}
+ if(!file)return
+ const buf=file.getChannelData(0),step=buf.length/c.width
+ g.fillStyle='#ffcf84'
+ for(let j=0;j<c.width;j++){
+  let m=0
+  for(let p=Math.floor(j*step);p<Math.floor((j+1)*step);p++)m=Math.max(m,Math.abs(buf[p]))
+  g.fillRect(j,60-m*59,1,Math.max(1,m*118))
+ }
+}
+function validate(){
+ let ok=!!file
+ for(const [i,s] of spans.entries()){
+  const valid=s.a>=0 && s.b-s.a>=.005 && (!file||Math.round(s.b*rate)<=file.length) && (!i||s.a>=spans[i-1].b) && (i+1===spans.length||s.b<=spans[i+1].a)
+  s.el.classList.toggle('invalid',!valid)
+  s.el.querySelectorAll('button').forEach(b=>b.disabled=!valid||!file)
+  ok=ok&&valid
+ }
+ $('playAll').disabled=$('stop').disabled=!file;$('save').disabled=!ok
+ $('note').textContent=file?'已载入 '+file.duration.toFixed(3)+' 秒　'+(!ok?'请调整红色行的越界或重叠切点。':Math.abs(file.duration-lengthOf[group])>.1?'录音时长偏离计划，请核对切点。':'请试听各段，确认起音和余音完整。'):'等待载入 '+lengthOf[group]+' 秒音频'
+ draw()
+}
+function promptText(){
+ const l=$('lang').value
+ $('prompt').value=prompts[group+l];$('copy').textContent='复制整段'
+ $('count').textContent=spans.length+' 款　/　'+lengthOf[group]+' 秒'
+ for(const s of spans)s.el.querySelector('details p').textContent=s.r[l]
+}
+function render(){
+ stop();$('list').replaceChildren()
+ document.querySelectorAll('#groups button').forEach(b=>b.setAttribute('aria-pressed',String(group===b.dataset.key)))
+ spans=cues.filter(r=>group==='AB'||r.group===group).map(r=>{
+  const a=(group==='AB'?r.full:r.start)/1000,b=(group==='AB'?r.stop:r.end)/1000
+  const el=document.createElement('article'),s={r,a,b,el}
+  el.innerHTML='<b class="hot">'+String(r.id).padStart(2,'0')+'</b><div>'+r.label+(r.loop?'　<span class="loop">循环</span>':'')+'<br><code>'+r.file+'</code></div><div><input aria-label="起点" type="number" min="0" step=".01" value="'+a.toFixed(2)+'"> — <input aria-label="终点" type="number" min="0" step=".01" value="'+b.toFixed(2)+'"></div><div><button>试听</button><button>保存 WAV</button></div><details><summary>单条关键词</summary><p></p></details>'
+  const [x,y]=el.querySelectorAll('input'),[listen,save]=el.querySelectorAll('button')
+  x.oninput=y.oninput=()=>{stop();s.a=x.valueAsNumber;s.b=y.valueAsNumber;validate()}
+  listen.onclick=()=>play(s.a,s.b,el)
+  save.onclick=()=>download(r.file,new Blob([encode(file,s.a,s.b)],{type:'audio/wav'}))
+  $('list').appendChild(el);return s
+ })
+ promptText();validate()
+}
+document.querySelectorAll('#groups button').forEach(b=>b.onclick=()=>{
+ if(group===b.dataset.key)return
+ if(file&&!confirm('切换分组将清除当前切点和载入的音频。继续吗？'))return
+ group=b.dataset.key;request++;file=null;$('file').value='';render()
+})
+$('lang').onchange=promptText
+$('copy').onclick=async()=>{
+ $('prompt').select()
+ try{await navigator.clipboard.writeText($('prompt').value);$('copy').textContent='已复制'}
+ catch(e){$('copy').textContent=document.execCommand('copy')?'已复制':'请按 Ctrl + C'}
+}
+$('labels').onclick=()=>{
+ if(spans.some(s=>s.el.classList.contains('invalid')))return alert('请先调整切点')
+ const text=spans.map(s=>[s.a.toFixed(3),s.b.toFixed(3),s.r.file.slice(0,-4)].join('\t')).join('\n')
+ download('Noel_'+group+'_labels.txt',new Blob([text+'\n'],{type:'text/plain'}))
+}
+$('file').onchange=async e=>{
+ const selected=e.target.files[0];if(!selected)return
+ const token=++request
+ stop();file=null;validate();$('note').textContent='正在读取本地音频…'
+ try{
+  if(!context)context=new AudioContext({sampleRate:rate})
+  const result=await context.decodeAudioData(await selected.arrayBuffer())
+  if(token!==request)return
+  if(result.sampleRate!==rate||result.duration>120||result.numberOfChannels>2)throw Error('请选择 120 秒内的单声道或双声道音频，建议使用 48 kHz WAV。')
+  file=result;validate()
+ }catch(err){if(token===request)$('note').textContent='载入失败　'+err.message}
+}
+$('playAll').onclick=()=>play(0,file.duration)
+$('stop').onclick=stop
+$('reset').onclick=render
+$('save').onclick=()=>download('Noel_'+group+'_WAV.zip',zip(spans.map(s=>[s.r.file,encode(file,s.a,s.b)])))
+render()
+</script></html>
