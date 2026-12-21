@@ -36,9 +36,13 @@ internal class FaceConfirmation {
 
     fun reset() { hits = 0; previous = 0L }
 
-    fun observe(time: Long, yaw: Float, roll: Float) {
+    fun observe(time: Long, yaw: Float, roll: Float, sameTrack:Boolean=false) {
         if (time <= previous) return
-        val continuous = time - previous <= 180_000_000L &&
+        // Two consistent full landmark detections carrying the same detector ID
+        // can span a slow inference cycle. Never count a repeated camera exposure.
+        val pair=sameTrack && hits>0 && time-previous in 20_000_000L..340_000_000L &&
+            abs(yaw-lastYaw)<.32f && abs(roll-lastRoll)<.26f
+        val continuous = pair || time - previous <= 180_000_000L &&
             abs(yaw - lastYaw) < .55f && abs(roll - lastRoll) < .45f
         if (!continuous && (!ready || time - previous > 850_000_000L)) hits = 0
         previous = time
@@ -50,7 +54,7 @@ internal class FaceConfirmation {
             hits = 0
             return
         }
-        hits = min(3, hits + 1)
+        hits = if(pair)3 else min(3, hits + 1)
     }
 }
 

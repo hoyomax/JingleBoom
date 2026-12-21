@@ -12,7 +12,15 @@ internal class VolumeWorld {
         var start=-100f
         var x=0f;var y=0f;var z=0f;var size=1f
         var c=1f;var s=0f
-        var active=false;var failed=false;var fresh=false
+        var active=false;var fresh=false
+        private var attempts=0
+        private var retryAt=0f
+        val mayPlay get()=attempts<5 && age>=retryAt
+        fun retryPlayback() {
+            ++attempts
+            retryAt=age+.06f*attempts
+        }
+        fun resetPlayback(){attempts=0;retryAt=0f}
         var landed=false
         var wishPlayed=false
         // A temporary tracking loss can restart the visible actor. Keep
@@ -28,7 +36,7 @@ internal class VolumeWorld {
         val path=FloatArray(32*4)
         fun reset() {
             key=-1; wishPlayed=false; crest=0f; count=0; active=false; landed=false; flying=false; start=-100f
-            failed=false; fresh=false; hiddenSince=-1f
+            resetPlayback(); fresh=false; hiddenSince=-1f
         }
         fun trace(t: Float,px: Float,py: Float,pz: Float) {
             val last=head*4
@@ -154,7 +162,7 @@ internal class VolumeWorld {
         } else if (!a.landed && !first) {
             a.start=now
             a.wishPlayed=false
-            a.failed=false
+            a.resetPlayback()
             a.fresh=true
             if (a.flying) a.trace(now,x,y+(if (a.hat) .12f*a.size else 0f),z)
         }

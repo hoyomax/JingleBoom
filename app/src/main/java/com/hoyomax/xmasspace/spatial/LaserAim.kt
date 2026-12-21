@@ -19,13 +19,23 @@ internal class LaserAim {
     var nearestMiss=Float.POSITIVE_INFINITY;private set
     var blocked=false;private set
     private var missOnly=false
+    private var sawCandidates=false
+    var awaitingFirst=false; private set
+    // A near shot may pass the head before the next detector result. Wait only
+    // while evidence is missing. A resolved hit, deliberate miss or snowball
+    // retains the normal timing.
+    val recoveryDelay:Float get()=when {
+        recovering -> .34f
+        awaitingFirst -> .14f
+        else -> 0f
+    }
     private var retry=-1
     private var retryEpoch=0f
     val recovering get()=retry>=0
     // Capture the indicated wearer on contact. A missing camera frame may
     // recover the SAME live wearer during the press, never a recycled ID.
     fun solve(input:FloatArray,lip:GiftPose,item:CatalogueItem,pressed:Boolean,room:RoomPlanes?=null):Boolean {
-        if(!pressed){missOnly=false;retry=-1}
+        if(!pressed){missOnly=false;retry=-1;sawCandidates=false}
         if(retry>=0){
             val b=SimFrame.targetBase(retry)
             if(input[b]<=.5f || input[b+1]<=.5f)
@@ -38,11 +48,19 @@ internal class LaserAim {
             val before=target
             val identity=epoch
             val pinned=pressed && (before>=0 || item==CatalogueItem.SNOWBALL)
-            if(update(input,lip,item,pinned,room))return true
+            if(update(input,lip,item,pinned,room)){
+                if(pressed && item!=CatalogueItem.SNOWBALL){
+                    sawCandidates=sawCandidates || candidates>0 || target>=0 || blocked
+                    awaitingFirst=!sawCandidates && target<0
+                }
+                return true
+            }
             if(!pressed)return false
             if(before>=0 && item!=CatalogueItem.SNOWBALL){
                 val b=SimFrame.targetBase(before)
-                if(input[b]<=.5f || input[b+1]<=.5f){
+                // Button contact can temporarily deflect the wrist, or a room
+                // mesh may mask the beam. Retry only the original identity.
+                if(input[b]<=.5f || input[b+1]<=.5f || epochAt(input,before)==identity){
                     retry=before;retryEpoch=identity
                 }
             }
@@ -59,7 +77,7 @@ internal class LaserAim {
     }
 
     fun clear(): Boolean {
-        missOnly=false;retry=-1
+        missOnly=false;retry=-1;sawCandidates=false;awaitingFirst=false
         range = 0f
         target = -1
         epoch = 0f
@@ -75,7 +93,7 @@ internal class LaserAim {
     // than the headset. Include the physical hood envelope without widening
     // the distant cone or changing the snowball.
     private fun alignment(distance:Float,snow:Boolean):Float =
-        if(snow).94f else .90f+.04f*((distance-.65f)/.35f).coerceIn(0f,1f)
+        if(snow).94f else .845f+.095f*((distance-.65f)/.55f).coerceIn(0f,1f)
 
     private fun pick(input: FloatArray,snow:Boolean): Int {
         nearestMiss=Float.POSITIVE_INFINITY
@@ -101,14 +119,19 @@ internal class LaserAim {
             // error for wearable items, always applied to the visible laser too.
             val direct=.123f*scale+min(.024f,.007f*depth)
             val radius=if(snow)direct+(if(same).012f else 0f)
-                else min(.49f*depth,max(.24f*scale,.166f*scale+min(.265f,.119f*depth)))+(if(same).030f else 0f)
-            if(miss>radius)continue
+                else min(.64f*depth,max(.26f*scale,.17f*scale+min(.28f,.134f*depth)))+(if(same).030f else 0f)
+            // Project the line against the face down to the collar, not just
+            // a sphere centred close to the crown. Never extend above the head.
+            val drop=if(snow)0f else ((h-depth*dy)/max(.05f,1f-dy*dy)).coerceIn(0f,.19f*scale)
+            val along=depth-drop*dy
+            val offset=if(drop==0f)miss else sqrt(max(0f,a*a+(h-drop)*(h-drop)+c*c-along*along))
+            if(offset>radius)continue
             val crownY=input[b+3]-y
             val norm=sqrt(a*a+crownY*crownY+c*c)
             if(!snow && (norm !in .12f..7.5f || a*dx+crownY*dy+c*dz<alignment(norm,false)*norm))continue
             val score=if(snow)depth+miss*1.4f-(if(same).027f else 0f)
                 else if(miss<=direct)depth+miss*1.4f-(if(same).068f else 0f)
-                else 10f+miss/(depth+.28f)+.025f*depth-(if(same).035f else 0f)
+                else 10f+(offset+.25f*drop)/(depth+.28f)+.025f*depth-(if(same).035f else 0f)
             if (score < bestScore) { best = i; bestScore = score }
         }
         return best
@@ -118,6 +141,7 @@ internal class LaserAim {
      * their epoch. Cancel on lost identity, obstruction or a large swing away. */
     fun update(input: FloatArray, lip: GiftPose, item: CatalogueItem, pinned: Boolean,
                room: RoomPlanes? = null, freeOnly:Boolean=false): Boolean {
+        awaitingFirst=false
         LauncherAim.axis(lip,ray,0)
         if (!ray.all { it.isFinite() }) return clear()
         val n = sqrt(dx*dx+dy*dy+dz*dz)
@@ -138,7 +162,8 @@ internal class LaserAim {
             val h = input[b+3]-y - if (snow) .11f*input[b+9].coerceIn(.65f,1.45f) else 0f
             val c = input[b+4]-z
             val distance = sqrt(a*a+h*h+c*c)
-            if (distance !in .12f..7.5f || a*dx+h*dy+c*dz < alignment(distance,snow)*distance) return clear()
+            val minDot=alignment(distance,snow)-if(hold && !snow).025f else 0f
+            if (distance !in .12f..7.5f || a*dx+h*dy+c*dz < minDot*distance) return clear()
             // Apply assist to the visible line itself, never a second invisible shot.
             ray[3] = a/distance; ray[4] = h/distance; ray[5] = c/distance
             range = distance
@@ -170,7 +195,11 @@ internal class LaserAim {
         check(active)
         ray.copyInto(input, SimFrame.IN_LAUNCH_RAY)
         input[SimFrame.IN_LAUNCH_RANGE] = range
-        input[SimFrame.IN_LAUNCH_TARGET] = if (target < 0) -1f else (target+1).toFloat()
+        input[SimFrame.IN_LAUNCH_TARGET] = when {
+            target>=0 -> (target+1).toFloat()
+            awaitingFirst -> SimFrame.AWAIT_HEAD
+            else -> -1f
+        }
         input[SimFrame.IN_LAUNCH_EPOCH] = epoch
     }
 }

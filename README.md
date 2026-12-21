@@ -60,3 +60,9 @@ Windows 使用以下命令。
 - C++17 测试入口为 `native/verify_sim.cpp`、`native/verify_crowd.cpp`、`native/verify_hood_salutes.cpp`、`Tools/GiftPile/verify_launcher.cpp`、`Tools/Headwear/verify_hoods.cpp`、`Tools/Noel/verify_hat_targets.cpp` 和 `Tools/Noel/verify_frame.cpp`。每个源文件单独编译为可执行文件，保留断言。桌面模拟只验证算法与数据，头显实机用于检查最终亮度、遮挡和手势。
 - `app/src/main/assets/` 存放运行素材，`Art/` 和 `Tools/` 保留可编辑资产及制作工具，`logo/` 存放图标、海报和六张玩法介绍图。旧开场和旧祝福资源留在工程中，正式包使用轮盘和 Volume04。
 - 实拍测试片段、设备日志、历史安装包和个人环境配置仅留本地。使用 `QA/StreetHatTest/` 的离线测试时需自行准备获授权的视频。
+
+### 真人佩戴链路回归
+
+在 Windows x64 Visual Studio Developer PowerShell 中设置 JDK 21 和 Android SDK 环境，然后运行 `.\Tools\Noel\Run-WearReplay.ps1`。已有依赖缓存时可加 `-Offline`。脚本用桌面 JNI 编译与 ARM64 共用的 C++ 源码，只替代 Android 的日志输出，生成物位于 Builds 目录。
+
+回放以 60、72、90、120 Hz 驱动 Kotlin 瞄准、JNI 飞行、佩戴和祝福触发。覆盖 17 款穿戴道具、慢速检测、近距离手腕偏移、转身、目标丢失或更换、5 人连续换帽和独立的雪球击碎。模拟输入不包含真人影像。头显上的真实识别率、遮罩和文字可见性仍需实测。

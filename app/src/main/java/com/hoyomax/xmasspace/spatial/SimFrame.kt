@@ -172,7 +172,8 @@ object SimFrame {
     // their native gesture channels. Reuse the two inactive tip vectors for the ray.
     const val IN_LAUNCH_RAY = IN_RIGHT_HAND + 1
     const val IN_LAUNCH_RANGE = IN_LAUNCH_RAY + 6
-    const val IN_LAUNCH_TARGET = 126 // 0 legacy, -1 explicit miss, otherwise slot + 1
+    const val IN_LAUNCH_TARGET = 126 // 0 legacy, -1 miss, -2 first exposure pending, >0 slot+1
+    const val AWAIT_HEAD = -2f
     const val IN_LAUNCH_EPOCH = 127
 
     // Hat states

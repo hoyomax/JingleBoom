@@ -120,7 +120,7 @@ internal class VolumeFx(private val stageRoot: Entity, private val assets: Asset
         if (!lane.active || lane.fresh) release(i)
         if (!lane.active) return
         val pool = instances[key]
-        if (pool.isEmpty() || lane.failed) return
+        if (pool.isEmpty() || !lane.mayPlay) return
         val current = playing[i]
         val a = current ?: pool.firstOrNull { !it.used } ?: return
         val yaw = atan2(eye.x-lane.x,eye.z-lane.z)
@@ -153,7 +153,7 @@ internal class VolumeFx(private val stageRoot: Entity, private val assets: Asset
             runCatching {
                 val animation = a.entity.getAnimationResources().firstOrNull()
                     ?: error("missing animation for $key")
-                a.player = a.entity.playAnimation(animation)
+                a.player = checkNotNull(a.entity.playAnimation(animation)) { "player not ready for $key" }
                 Log.i(TAG,"Salute playback clip=$key ok=${a.player!=null} ageMs=${(lane.age*1000).toInt()}")
                 if (lane.age>.05f) a.player?.setTime(lane.age)
                 if (a.player!=null && lane.openWish(key)) {
@@ -162,7 +162,9 @@ internal class VolumeFx(private val stageRoot: Entity, private val assets: Asset
                 }
             }.onFailure {
                 release(i)
-                lane.failed = true
+                // A newly decoded skin can need another render frame before
+                // playback is available. Retry with bounded backoff, once per wish.
+                lane.retryPlayback()
                 Log.e(TAG,"Volume04 animation $key",it)
             }
         }
@@ -213,7 +215,12 @@ internal class VolumeFx(private val stageRoot: Entity, private val assets: Asset
             // Only a confirmed wearer can create a salute. A cancelled shot
             // cannot create an impact lane, a title, or a wish sound.
             if(state==SimFrame.HAT_BURST && previous[i]!=state)Log.i(TAG,"Wear lost slot=$i clip=$clip")
-            if(flying && previous[i]!=state)Log.i(TAG,"Wear flight slot=$i clip=$clip head=${output[off+2].toInt()}")
+            if(flying && previous[i]!=state){
+                Log.i(TAG,"Wear flight slot=$i clip=$clip head=${output[off+2].toInt()}")
+                // A failed preload must not disable this title for the session.
+                // Re-arm once per new flight, never once per render frame.
+                if(unavailable[clip] && pending[clip]==0) unavailable[clip]=false
+            }
             previous[i]=state
             if (lane.fresh) Log.i(TAG,"Salute slot=$i clip=$clip trail=$key worn=${state==SimFrame.HAT_WORN} ready=${instances[clip].isNotEmpty()}")
             if ((lane.flying || lane.active) && ++demand[clip] > instances[clip].size + pending[clip])

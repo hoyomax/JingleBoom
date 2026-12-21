@@ -5,6 +5,39 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LaserAimTest {
+    @Test fun recoverFromTriggerDipBeforeReleaseForAllWearables() {
+        for(item in CatalogueItem.entries.filter { it != CatalogueItem.SNOWBALL }) {
+            aim.clear()
+            person(0,.06f,1.25f,33)
+            assertTrue(aim.solve(input,lip,item,false))
+            assertEquals(0,aim.target)
+            // Short excursion while touching red. Never transfer to the other head.
+            person(0,.81f,1.25f,33)
+            person(1,.01f,1.25f,99)
+            assertTrue(aim.solve(input,lip,item,true))
+            assertEquals(-1,aim.target)
+            person(0,.11f,1.25f,33)
+            assertTrue(aim.solve(input,lip,item,true))
+            assertEquals(0,aim.target)
+            s.clearTargets(input)
+        }
+    }
+    @Test fun closeWristOffsetAndLowFaceAimAreNotMisses(){
+        for(item in CatalogueItem.entries.filter { it != CatalogueItem.SNOWBALL }) {
+            for((x,y,z) in listOf(Triple(.223f,.075f,.42f),Triple(.035f,.30f,.64f),
+                Triple(.12f,.43f,1.72f),Triple(.18f,.20f,2.1f))){
+                aim.clear()
+                person(0,x,z,83)
+                input[s.targetBase(0)+3]=lip.y+y
+                assertTrue(aim.solve(input,lip,item,false))
+                assertEquals("item=$item x=$x y=$y z=$z",0,aim.target)
+                aim.write(input)
+                assertEquals(83f,input[s.IN_LAUNCH_EPOCH],0f)
+                assertEquals(lip.y+y,aim.y+aim.dy*aim.range,.00001f)
+            }
+        }
+    }
+
     @Test fun coalLocksAtShortRangeAndFollowsTheSamePersonThroughAFrameGap(){
         val coal=CatalogueItem.COAL
         person(0,.223f,.55f,83)
@@ -64,6 +97,39 @@ class LaserAimTest {
         assertEquals(1,CrownDetector.support(1,.97f,true,0))
         assertEquals(2,CrownDetector.support(1,.94f,true,304000000L))
         assertEquals(2,CrownDetector.support(2,.74f,false,310000000L))
+    }
+
+    @Test fun distinctionBetweenPendingCameraAndAnExplicitMiss(){
+        for(item in CatalogueItem.entries){
+            s.clearTargets(input)
+            aim.clear()
+            assertTrue(aim.solve(input,lip,item,false))
+            assertTrue(aim.solve(input,lip,item,true))
+            LauncherAim.fireLoad(input,aim,item,0)
+            val expected=if(item==CatalogueItem.SNOWBALL)-1f else s.AWAIT_HEAD
+            assertEquals(expected,input[s.IN_LAUNCH_TARGET],0f)
+            person(0,.82f,1.25f,17)
+            assertTrue(aim.solve(input,lip,item,true))
+            aim.write(input)
+            assertEquals(-1f,input[s.IN_LAUNCH_TARGET],0f)
+            s.clearTargets(input)
+            assertTrue(aim.solve(input,lip,item,true))
+            aim.write(input)
+            assertEquals(-1f,input[s.IN_LAUNCH_TARGET],0f)
+        }
+    }
+    @Test fun firstExposureDuringNearShotGraceResolvesWithoutWaitingForTimeout(){
+        for(item in CatalogueItem.entries){
+            aim.clear()
+            s.clearTargets(input)
+            assertTrue(aim.solve(input,lip,item,false))
+            repeat(9){assertTrue(aim.solve(input,lip,item,true))}
+            assertEquals(if(item==CatalogueItem.SNOWBALL)0f else .14f,aim.recoveryDelay,.0001f)
+            person(1,.21f,.51f,99)
+            assertTrue(aim.solve(input,lip,item,true))
+            assertEquals(0f,aim.recoveryDelay,0f)
+            if(item!=CatalogueItem.SNOWBALL)assertEquals(1,aim.target)
+        }
     }
 
     private val s = SimFrame

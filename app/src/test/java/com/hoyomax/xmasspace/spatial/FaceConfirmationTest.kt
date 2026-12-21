@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FaceConfirmationTest {
+    @Test fun twoConsistentExposuresCanBridgeSlowInferenceButOneCannot(){
+        val g=FaceConfirmation()
+        val t=1_000_000_000L
+        g.observe(t,.1f,.04f,true)
+        g.observe(t,.12f,.02f,true)
+        assertFalse(g.ready)
+        g.observe(t+304_000_000L,.12f,.01f,true)
+        assertTrue(g.ready)
+        g.reset()
+        g.observe(t,.1f,.04f)
+        g.observe(t+304_000_000L,.12f,.01f,false)
+        assertFalse(g.ready)
+        g.observe(t+709_000_000L,.12f,.01f,true)
+        assertFalse(g.ready)
+    }
+
     @Test fun clippedRollCannotAcquireButDoesNotDropAnExistingWearer() {
         val gate = FaceConfirmation()
         repeat(6) { gate.observe(1_000_000_000L+it*40_000_000L, -.42f, -.95f) }

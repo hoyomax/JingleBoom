@@ -195,8 +195,9 @@ struct World {
     static constexpr int CMD_FIRE_LOAD = 10; // arg = 10 * catalogue key + slot
     static constexpr int IN_LAUNCH_RAY = IN_RIGHT_HAND + 1;
     static constexpr int IN_LAUNCH_RANGE = IN_LAUNCH_RAY + 6;
-    static constexpr int IN_LAUNCH_TARGET = 126; // 0 legacy, -1 explicit miss, slot+1 locked
+    static constexpr int IN_LAUNCH_TARGET = 126; // 0 legacy, -1 miss, -2 awaiting first camera result, slot+1 locked
     static constexpr int IN_LAUNCH_EPOCH = 127;
+    static constexpr float AWAIT_HEAD = -2.f;
 
     // Hat states
     static constexpr int HAT_HIDDEN = -1;
@@ -303,6 +304,7 @@ struct World {
         Vec3 launchStart{};
         Vec3 boreDir{};
         bool sighted = false;
+        bool awaitHead = false;
         Quat launchStartRot{0.0f, 0.0f, 0.0f, 1.0f};
         float flightTime = 0.0f;
         float flightDuration = 0.55f;
@@ -1347,6 +1349,8 @@ struct World {
         if (h.state != HAT_HELD && h.state != HAT_FLOATING) return;
         h.boreDir = {};
         h.sighted = false;
+        h.awaitHead = false;
+        h.outOfFrameTimer = 0.f;
         h.heldHand = -1;
         h.pinchAmount = 0.0f;
 
@@ -1446,6 +1450,30 @@ struct World {
         return target;
     }
 
+    // A late first exposure may resolve a shot only on the original beam,
+    // ahead of the projectile and no farther than the unobstructed endpoint.
+    // Explicit misses, occluded locks and previously selected identities never enter here.
+    int lateReceiver(const HatSim& h) const {
+        const float front=(h.pos-h.launchStart).dot(h.boreDir);
+        const float limit=(h.freeTargetPos-h.launchStart).dot(h.boreDir);
+        float best=1e6f;
+        int found=-1;
+        for(int i=0;i<MAX_TARGETS;++i) {
+            const auto& p=targets[i];
+            if(!p.valid || !p.inFrame || incoming(i))continue;
+            const Vec3 delta=p.headPos-Vec3{0.f,.09f*p.headScale,0.f}-h.launchStart;
+            const float depth=delta.dot(h.boreDir);
+            if(!(depth>=std::max(.14f,front+.04f) && depth<=limit))continue;
+            const float off=(delta-h.boreDir*depth).norm();
+            const float width=std::min(.38f*depth,.139f*p.headScale+.042f*depth);
+            if(off<=width && depth+off<best) {
+                best=depth+off;
+                found=i;
+            }
+        }
+        return found;
+    }
+
     static void burstHat(HatSim& h) {
         // Short dismiss only. Never award a wish or replace a wearer on loss.
         h.state=HAT_BURST;
@@ -1507,7 +1535,9 @@ struct World {
         if (!sighted) target=boreTarget(hat || prop>0,origin,dir);
         else {
             if (!std::isfinite(selection) || !(range>=.05f && range<=7.5f)) return;
-            if (selection!=-1.f) {
+            if (selection==AWAIT_HEAD) {
+                if (!hat && prop<=0) return; // snow never homes
+            } else if (selection!=-1.f) {
                 if (selection<1.f || selection>MAX_TARGETS || selection!=std::floor(selection)) return;
                 target=static_cast<int>(selection)-1;
                 const auto& tp=targets[target];
@@ -1538,6 +1568,7 @@ struct World {
             h.pos=h.launchStart=origin;
             h.boreDir=dir;
             h.sighted=sighted;
+            h.awaitHead=selection==AWAIT_HEAD;
             if(sighted && target<0) h.freeTargetPos=origin+dir*range;
             const auto goal=target>=0 ? targets[target].headPos : h.freeTargetPos;
             h.flightDuration=std::clamp(.31f+(goal-origin).norm()*.155f,.38f,.80f);
@@ -1710,18 +1741,37 @@ struct World {
             }
         } else if (h.state == HAT_FLYING) {
             h.visible = true;
-            // Wait a few missing camera frames for this identity. The epoch
-            // check in tick invalidates the shot if the slot is recycled.
+            if(h.awaitHead && h.useFreeTarget && h.flightTime < .55f*h.flightDuration){
+                const int found=lateReceiver(h);
+                if(found>=0){
+                    h.awaitHead=false;
+                    h.targetIndex=found;
+                    h.useFreeTarget=false;
+                    // Restart from the actual projectile position, never teleport
+                    // back to the lip or claim an impact before reaching the head.
+                    h.launchStart=h.pos;
+                    h.launchStartRot=h.rot;
+                    h.flightDuration=std::clamp(h.flightDuration-h.flightTime,.18f,
+                        .26f+.16f*(targets[found].headPos-h.pos).norm());
+                    h.flightTime=0.f;
+                }
+            }
+            // Missing camera exposure is not a miss. Coast towards the last
+            // confirmed pose but never land, replace or play a wish on memory.
+            // tick() cancels this shot on a changed identity before any substep.
+            bool coast=false;
             if(h.sighted && !h.useFreeTarget && h.targetIndex>=0 && h.targetIndex<MAX_TARGETS) {
                 const auto& lock=targets[h.targetIndex];
-                if(!lock.valid || !lock.inFrame) {
+                coast=!lock.valid || !lock.inFrame;
+                if(coast) {
                     h.outOfFrameTimer+=dt;
-                    if(h.outOfFrameTimer>.18f)burstHat(h);
-                    return;
-                }
-                h.outOfFrameTimer=0.f;
+                    if(h.outOfFrameTimer>.70f){burstHat(h);return;}
+                } else h.outOfFrameTimer=0.f;
             }
-            h.flightTime += dt;
+            if(coast){
+                const float remaining=std::max(0.f,h.flightDuration-h.flightTime);
+                h.flightTime+=std::min(dt*.68f,remaining*dt*4.f);
+            } else h.flightTime+=dt;
             const float u = std::clamp(h.flightTime / h.flightDuration, 0.0f, 1.0f);
             const bool launcher=h.boreDir.normSq()>.5f;
             if(!h.sighted && (launcher || h.fullHead()) && h.useFreeTarget && u<.60f){
@@ -1732,11 +1782,11 @@ struct World {
                 }
             }
             const int ti = h.targetIndex;
-            if((launcher || h.fullHead()) && !h.useFreeTarget && (ti<0 || ti>=MAX_TARGETS || !targets[ti].valid || !targets[ti].inFrame)){
+            if(!coast && (launcher || h.fullHead()) && !h.useFreeTarget && (ti<0 || ti>=MAX_TARGETS || !targets[ti].valid || !targets[ti].inFrame)){
                 burstHat(h);
                 return;
             }
-            const bool hasTracked = (!h.useFreeTarget && ti >= 0 && ti < MAX_TARGETS && targets[ti].valid);
+            const bool hasTracked = (!h.useFreeTarget && ti >= 0 && ti < MAX_TARGETS && (coast || targets[ti].valid));
             if (!hasTracked && !h.useFreeTarget) {
                 // Launch already released the hanger. Let the replenisher own it,
                 // otherwise target loss creates a fourth, unselectable floating hat.
@@ -1775,7 +1825,7 @@ struct World {
                 h.scale += (destScale - h.scale) * ALPHA_11;
                 h.pinchAmount += (0.0f - h.pinchAmount) * ALPHA_16;
 
-                if (u >= 1.0f) {
+                if (!coast && u >= 1.0f) {
                     if((fired || h.fullHead()) && !hasTracked) {
                         h.pos=destPos;
                         burstHat(h);

@@ -462,12 +462,12 @@ internal class LeftDeck(private val stage:Entity) {
             val solution=sight.aim
             if(!solution.active) {
                 if(trigger>=0f)unload("invalidRay") else cancelAim()
-            } else if(trigger>=0f && time-trigger>BreechClock.PRESS+.30f) {
+            } else if(trigger>=0f && time-trigger>BreechClock.PRESS+.52f) {
                 unload("commandTimeout")
             } else if(trigger>=0f && press>=1f && !emit && input[s.IN_COMMAND]==0f &&
-                !(solution.recovering && time-trigger<BreechClock.PRESS+.14f)) {
+                time-trigger>=BreechClock.PRESS+solution.recoveryDelay) {
                 val miss=if(solution.nearestMiss.isFinite())(1000*solution.nearestMiss).toInt() else -1
-                Log.i("XmasSpace","Aim emit=true key=$id head=${solution.target} candidates=${solution.candidates} offsetMm=$miss blocked=${solution.blocked} recovering=${solution.recovering} range=${solution.range} arm=${gun.armSource}")
+                Log.i("XmasSpace","Aim emit=true key=$id head=${solution.target} candidates=${solution.candidates} offsetMm=$miss blocked=${solution.blocked} recovering=${solution.recovering} awaiting=${solution.awaitingFirst} range=${solution.range} arm=${gun.armSource}")
                 LauncherAim.fireLoad(input,solution,payload,slot)
                 emit=true
                 sight.hide()

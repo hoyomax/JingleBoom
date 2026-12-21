@@ -1,0 +1,11 @@
+// Opt-in desktop test. Does not change the Android app or its build.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.findProject(':app')
+    def tests = app.tasks.getByName('testReleaseUnitTest')
+    app.tasks.register('wearReplay', JavaExec) {
+        dependsOn tests
+        classpath = tests.classpath
+        mainClass = 'com.hoyomax.xmasspace.spatial.WearReplay'
+        systemProperty 'java.library.path', System.getProperty('wear.native.dir')
+    }
+}

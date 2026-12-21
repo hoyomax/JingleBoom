@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VolumeLandingTest {
+    @Test fun transientAnimatorFailureRetriesOnceReadyAndDoesNotRepeatWish(){
+        step(0f,true,hit=false)
+        val a=step(.2f,true)
+        assertTrue(a.mayPlay)
+        a.retryPlayback()
+        assertFalse(step(.22f,true).mayPlay)
+        assertTrue(step(.28f,true).mayPlay)
+        assertTrue(a.openWish(15))
+        assertFalse(a.openWish(15))
+        repeat(4){ a.retryPlayback() }
+        assertFalse(step(1.1f,true).mayPlay)
+        step(1.2f,true,hit=false)
+        assertTrue(step(1.6f,true).mayPlay)
+        assertTrue(a.openWish(15))
+    }
+
     private val world = VolumeWorld()
     private fun step(t: Float, visible: Boolean, hit: Boolean = true, first: Boolean = false): VolumeWorld.Lane {
         world.begin(t,0f,1.6f,0f,0f)

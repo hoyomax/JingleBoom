@@ -841,7 +841,10 @@ internal class SpatialMLHeadSource(private val context: Context) : HeadPerceptio
             }
             fun observe(sl: TrackSlot, cand: DetectionCandidate) {
                 sl.matched = cand
-                sl.confirmation.observe(captureNanos, cand.camYawRad, cand.camRollRad)
+                val stablePair=cand.mlTrackId>=0 && sl.mlTrackId==cand.mlTrackId &&
+                    motionTrust>.5f && cand.boxWidth in sl.lastWidth*.72f..sl.lastWidth*1.4f &&
+                    hypot(cand.fhU-sl.lastU,cand.fhV-sl.lastV)<.58f*sl.lastWidth
+                sl.confirmation.observe(captureNanos, cand.camYawRad, cand.camRollRad,stablePair)
                 sl.patchTracked = false
                 sl.lastU = cand.fhU
                 sl.lastV = cand.fhV

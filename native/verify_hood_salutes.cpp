@@ -17,7 +17,7 @@ struct Trial {
     void tick(int count=1){
         while(count--)w.tick(1.f/90,in,W::CROWD_INPUT_SIZE,out,W::OUTPUT_SIZE);
     }
-    int fire(int key,bool lock){
+    int fire(int key,bool lock,bool pending=false){
         int slot=-1;
         if(key<12){
             for(int j=0;j<W::HAT_COUNT;++j)if(w.hats[j].state==W::HAT_FLOATING){slot=j;break;}
@@ -27,7 +27,7 @@ struct Trial {
         assert(slot>=0);
         in[W::IN_COMMAND]=W::CMD_FIRE_LOAD;in[W::IN_COMMAND_ARG]=float(10*key+slot);
         in[W::IN_LAUNCH_RAY+1]=1.6f;in[W::IN_LAUNCH_RAY+5]=-1.f;
-        in[W::IN_LAUNCH_TARGET]=lock?1.f:-1.f;
+        in[W::IN_LAUNCH_TARGET]=lock?1.f:(pending?W::AWAIT_HEAD:-1.f);
         in[W::IN_LAUNCH_EPOCH]=1.f;in[W::IN_LAUNCH_RANGE]=2.f;
         tick();in[W::IN_COMMAND]=0;
         if(key==12)return slot;
@@ -37,6 +37,41 @@ struct Trial {
 };
 
 int main(){
+
+    // A real camera can miss an entire inference cycle during a turn.
+    for(int key=0;key<=17;++key)if(key!=12){
+        Trial t;
+        t.visible(true);t.tick(8);
+        const int id=t.fire(key,true);assert(id>=0);
+        t.tick(14);t.visible(false);
+        t.tick(38);
+        assert(t.w.hats[id].state==W::HAT_FLYING);
+        t.visible(true);t.tick(90);
+        assert(t.w.hats[id].state==W::HAT_WORN);
+    }
+    for(int key=0;key<=17;++key)if(key!=12){
+        for(int scene=0;scene<6;++scene){
+            Trial t;
+            t.visible(false);t.tick(8);
+            const int id=t.fire(key,false,true);
+            assert(id>=0);
+            t.tick(scene==4?36:8);
+            if(scene==1)t.in[t.b+4]=-2.55f; // beyond the room surface
+            if(scene==2)t.in[t.b+2]=.52f;   // wide of the beam
+            if(scene==3)t.in[t.b+4]=-.19f;  // already passed
+            t.visible(true);
+            int landed=0;
+            for(int frame=0;frame<145;++frame){
+                if(scene==5 && frame==9)t.in[W::IN_EPOCHS]=98.f;
+                t.tick();
+                if(t.out[W::OUT_EVENT]==W::EVT_LANDED)++landed;
+            }
+            assert(landed==(scene==0?1:0));
+            assert(t.out[W::OUT_WORN_COUNT]==float(landed));
+            if(landed)assert(t.w.hats[id].state==W::HAT_WORN && t.w.hats[id].targetIndex==0);
+        }
+    }
+    printf("17 wearables x 6 delayed acquisition and rejection cases PASS\n");
     enum Mode { noHead, tracked, blink, lost, recycled, replace };
     for(int key=0;key<=17;++key){
         if(key==12)continue;
